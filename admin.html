@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZXH Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body { background: #050505; color: #e0e0e0; font-family: 'Montserrat', sans-serif; margin: 0; padding: 20px; }
+        h1, h2 { font-family: 'Cinzel', serif; color: #d4af37; }
+        .hidden { display: none !important; }
+        .login-box, .data-section { max-width: 600px; margin: 50px auto; background: #111; padding: 30px; border: 1px solid #d4af37; }
+        input, button { width: 100%; padding: 12px; margin: 10px 0; background: #000; border: 1px solid #333; color: white; box-sizing: border-box; }
+        button { background: #d4af37; color: black; font-weight: bold; cursor: pointer; border: none; }
+        .msg-item { border-bottom: 1px solid #333; padding: 10px 0; }
+    </style>
+</head>
+<body>
+    <div id="login-section" class="login-box">
+        <h2>ZXH COMMAND CENTER</h2>
+        <input type="text" id="username" placeholder="Username (zulqarnain)">
+        <input type="password" id="password" placeholder="Password (ZXH2024)">
+        <button onclick="login()">Authenticate</button>
+        <p id="login-error" style="color:red; font-size:12px;"></p>
+    </div>
+
+    <div id="dashboard-section" class="hidden" style="max-width: 800px; margin: 0 auto;">
+        <h1>👑 Welcome, CEO Zulqarnain</h1>
+        <button onclick="logout()" style="width: 150px; margin-bottom: 20px;">Logout</button>
+        
+        <div class="data-section">
+            <h2>Contact Messages</h2>
+            <div id="messages-list">Loading...</div>
+        </div>
+
+        <div class="data-section">
+            <h2>Add New Project</h2>
+            <input type="text" id="proj-title" placeholder="Project Title">
+            <input type="text" id="proj-desc" placeholder="Description">
+            <button onclick="addProject()">Add Project</button>
+        </div>
+    </div>
+
+    <script>
+        if(localStorage.getItem('zxh_token')) showDashboard();
+
+        async function login() {
+            const res = await fetch('/api/admin/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: document.getElementById('username').value, password: document.getElementById('password').value })
+            });
+            const data = await res.json();
+            if(res.ok) { localStorage.setItem('zxh_token', data.token); showDashboard(); }
+            else document.getElementById('login-error').innerText = "Invalid Credentials!";
+        }
+
+        function showDashboard() {
+            document.getElementById('login-section').classList.add('hidden');
+            document.getElementById('dashboard-section').classList.remove('hidden');
+            loadMessages();
+        }
+
+        function logout() { localStorage.removeItem('zxh_token'); location.reload(); }
+
+        async function loadMessages() {
+            const res = await fetch('/api/messages', { headers: { 'Authorization': localStorage.getItem('zxh_token') } });
+            const messages = await res.json();
+            const list = document.getElementById('messages-list');
+            if(messages.length === 0) { list.innerHTML = "<p>No messages yet.</p>"; return; }
+            list.innerHTML = messages.map(m => `<div class="msg-item"><strong>${m.name}</strong> (${m.email})<br><small>${m.date}</small><p>${m.message}</p></div>`).join('');
+        }
+
+        async function addProject() {
+            const res = await fetch('/api/projects', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': localStorage.getItem('zxh_token') },
+                body: JSON.stringify({ title: document.getElementById('proj-title').value, description: document.getElementById('proj-desc').value })
+            });
+            if(res.ok) { alert("Project Added!"); document.getElementById('proj-title').value = ''; document.getElementById('proj-desc').value = ''; }
+        }
+    </script>
+</body>
+</html>
